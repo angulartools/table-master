@@ -87,7 +87,7 @@ export class TableDataSource<T> extends DataSource<TableElement<T>> {
         this.rowsSubject.next([newElement].concat(source));
       } else {
         source.push(newElement);
-        this.rowsSubject.next(source);
+        this.rowsSubject.next([...source]);
       }
     }
   }
@@ -104,7 +104,7 @@ export class TableDataSource<T> extends DataSource<TableElement<T>> {
 
     const source = this.rowsSubject.getValue();
     row.id = source.length - 1;
-    this.rowsSubject.next(source);
+    this.rowsSubject.next([...source]);
 
     row.editing = false;
 
@@ -126,13 +126,31 @@ export class TableDataSource<T> extends DataSource<TableElement<T>> {
     const index = this.getIndexFromRowId(row.id, source);
 
     source[index] = row;
-    this.rowsSubject.next(source);
+    this.rowsSubject.next([...source]);
 
     row.originalData = undefined;
     row.editing = false;
 
     this.updateDatasourceFromRows(source);
     return true;
+  }
+
+  /** Cancel edition of a row, restore its original data and notify subscribers. */
+  cancelEdit(row: TableElement<T>): void {
+    const source = this.rowsSubject.getValue();
+    const index = this.getIndexFromRowId(row.id, source);
+
+    if (index < 0 || index >= source.length) {
+      return;
+    }
+
+    row.currentData = row.originalData;
+    row.originalData = undefined;
+    row.editing = false;
+    source[index] = row;
+
+    this.rowsSubject.next([...source]);
+    this.updateDatasourceFromRows(source);
   }
 
   /**
@@ -145,7 +163,7 @@ export class TableDataSource<T> extends DataSource<TableElement<T>> {
     source.splice(index, 1);
     this.updateRowIds(index, source);
 
-    this.rowsSubject.next(source);
+    this.rowsSubject.next([...source]);
 
     if (id !== -1) {
       this.updateDatasourceFromRows(source);

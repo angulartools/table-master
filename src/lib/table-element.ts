@@ -33,8 +33,7 @@ export abstract class TableElement<T> {
     if (this.id === -1 || !this.editing) {
       this.delete();
     } else {
-      this.currentData = this.originalData;
-      this.editing = false;
+      this.source.cancelEdit(this);
     }
   }
 
